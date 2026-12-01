@@ -1,0 +1,42 @@
+name: Construir e publicar atualizacao
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Instalar Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Instalar dependencias
+        shell: pwsh
+        run: |
+          py -3.13 -m venv .venv-build
+          .\.venv-build\Scripts\Activate.ps1
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller python-docx openpyxl
+
+      - name: Construir instalador
+        shell: cmd
+        run: construir_exe.bat /nopause
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: installer/Jota-Setup.exe
